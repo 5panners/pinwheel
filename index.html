@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pinwheel</title>
+<meta name="claude:search" content="Pinwheel is a playable 3D platformer in the browser. Run, spin, glide and launch between small planets with their own gravity across six themed worlds: nature, clockwork, ice, candy, neon sci-fi and deep space. Built for gamepads, with keyboard and touch as fallbacks, solo or two-player split-screen co-op.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud"></div>
+<div id="touch" hidden>
+  <div class="stick"><i></i></div>
+  <button data-k="start" class="t-start" aria-label="Pause">II</button>
+  <div class="t-btns"><button data-k="crouch">Crouch</button><button data-k="fire">Pop</button><button data-k="spin">Spin</button><button data-k="jump">Jump</button></div>
+</div>
+<div id="banner" aria-live="polite"></div>
+<main id="menu"></main>
+<div id="fade"></div>
+<div id="load"><b>Pinwheel</b><span id="loadmsg">Winding the spring</span></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
