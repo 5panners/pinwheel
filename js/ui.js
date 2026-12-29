@@ -11,11 +11,12 @@ export class UI {
   views(rects) { $('hud').innerHTML = rects.map((r, i) => `<div class="view" style="left:${r[0] * 100}%;bottom:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%"><div class="hp"></div><div class="cnt"></div><div class="boss"></div><div class="sign"></div><div class="hint"></div></div>`).join(''); this.v = [...$('hud').children]; this.c = {}; }
   set(i, cls, html) { const k = i + cls; if (this.c[k] === html) return; this.c[k] = html; const e = this.v?.[i]?.querySelector('.' + cls); if (!e) return; if (cls === 'hint' || cls === 'sign') { e.classList.toggle('on', !!html); if (html) e.innerHTML = html; } else e.innerHTML = html; }
   hud() {
-    const g = this.g; g.players.forEach((p, i) => {
+    const g = this.g, now = performance.now(); g.players.forEach((p, i) => {
+      for (const k of ['hint', 'sign']) { const K = k + 'Was'; if (p[k]) p[K] = [p[k], now]; else if (p[K] && now - p[K][1] < 120) p[k] = p[K][0]; } // frames can outpace simulation steps: no flicker
       this.set(i, 'hp', petals(Math.max(0, p.hp))); const s = g.shardState; this.set(i, 'cnt', `<div>${g.motes}${STAR}</div>${s ? `<div class="sh">${Array.from({ length: s.n }, (_, j) => SHARD(j < s.got)).join('')}</div>` : ''}`);
       const far = g.players[1] && g.players[0].pos.distanceTo(g.players[1].pos) > 32 && p.state !== 'launch';
       this.set(i, 'hint', p.hint === 'spin' ? `${this.glyph('x', i)} Spin to launch` : p.hint ? `${this.glyph('x', i)} ${p.hint}` : far ? `${this.glyph('y', i)} Join your partner` : '');
-      this.set(i, 'sign', p.sign ? p.sign.replace(/\{(\w+)\}/g, (_, k) => this.glyph(k, i)) : ''); const b = g.boss; this.set(i, 'boss', b && !b.dead && b.met ? `King Grumble<br>${[0, 1, 2].map(j => `<i class="${j < b.hp ? '' : 'off'}"></i>`).join('')}` : ''); p.hint = p.sign = null;
+      this.set(i, 'sign', p.sign ? p.sign.replace(/\{(\w+)\}/g, (_, k) => this.glyph(k, i)) : ''); const b = g.boss; this.set(i, 'boss', b && !b.dead && b.met ? `${b.name}<br>${Array.from({ length: b.maxHp }, (_, j) => `<i class="${j < b.hp ? '' : 'off'}"></i>`).join('')}` : ''); p.hint = p.sign = null;
     });
   }
   banner(t, s = '', ms = 2600) { const b = $('banner'); b.innerHTML = `<b></b><span></span>`; b.children[0].textContent = t; b.children[1].textContent = s; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), ms); }
@@ -32,7 +33,7 @@ export class UI {
   }
   title() {
     const g = this.g, n = Object.keys(g.save.stars).length; this.foot = `<div class="foot"><span>${g.input.frames[0].pad ? 'Controller connected' : 'Press any button on a controller to connect it'}</span></div>`;
-    this.open(`<h1>Pinwheel</h1><p>Six small worlds have lost their stars. Run around them, under them and between them to bring the stars home.</p>`, [{ t: n ? 'Continue' : 'Play', v: n ? () => `${n} of 6 stars` : null, f: () => g.begin(1) }, { t: 'Two players', v: () => 'Split screen', f: () => g.begin(2) }, { t: 'Moves and controls', f: () => this.controls(() => this.title()) }, { t: 'Settings', f: () => this.settings(() => this.title()) }]);
+    this.open(`<h1>Pinwheel</h1><p>Eight small worlds have lost their stars. Run around them, under them and between them to bring the stars home.</p>`, [{ t: n ? 'Continue' : 'Play', v: n ? () => `${n} of 8 stars` : null, f: () => g.begin(1) }, { t: 'Two players', v: () => 'Split screen', f: () => g.begin(2) }, { t: 'Moves and controls', f: () => this.controls(() => this.title()) }, { t: 'Settings', f: () => this.settings(() => this.title()) }]);
   }
   controls(back) {
     this.foot = ''; const k = (...a) => a.map(x => this.glyph(x)).join(''); const R = [[k('a'), 'Jump. Hold for height. Three in a row while running gives the triple jump.'], [k('x'), 'Spin. Knocks enemies away, breaks crates, launches pinflowers. In the air it lifts you once.'], [k('a') + 'hold in the air', 'Glide on the pinwheel.'], [k('LT') + 'in the air', 'Ground pound. Jump right after landing for a pound jump.'], [k('LT', 'a'), 'Long jump while running, backflip while standing.'], ['Reverse, then ' + k('a'), 'Side flip.'], [k('a') + 'on a wall', 'Wall jump. Hold toward a ledge to climb it.'], [k('b', 'RT'), 'Star Popper. Aims itself at what you face.'], [k('LB'), 'Swing the camera behind you. Right stick or arrow keys turn it.'], [k('y'), 'Jump to your partner in co-op.']];

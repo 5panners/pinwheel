@@ -175,9 +175,9 @@ export function makeSky(renderer, o) {
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 d;uniform vec3 a,b,n1,n2,sunD,sunC;uniform float k;${NOISE}
       void main(){vec3 r=normalize(d);float y=r.y*.5+.5;vec3 q=r*2.2;vec3 w=vec3(fbm(q+3.),fbm(q+9.),fbm(q+17.));
-      float f=fbm(q*1.3+w*2.4),g=fbm(q*.8-w*1.7+5.);vec3 c=mix(a,b,smoothstep(.12,.95,y+(g-.5)*.3));
+      float f=fbm(q*1.3+w*2.4),g=fbm(q*.8-w*1.7+5.);vec3 c=mix(a,b,smoothstep(${(o.edge || [.12, .95]).map(x => x.toFixed(2)).join()},y+(g-.5)*.3));
       float d1=smoothstep(.42,.85,f),d2=smoothstep(.45,.8,g);float bd=dot(r,normalize(vec3(.3,.8,-.45)))*2.6;float band=exp(-bd*bd);
-      c+=n1*d1*k*(.35+band)+n2*d2*k*(.25+.8*band);c+=(n1+n2)*.25*k*band*fbm(r*9.+w*3.);c*=1.-.45*band*smoothstep(.5,.72,fbm(r*5.+w*2.));
+      c+=n1*d1*k*(.35+band)+n2*d2*k*(.25+.8*band);c+=(n1+n2)*.25*k*band*fbm(r*9.+w*3.);c*=1.-.45*min(1.,k*k*6.)*band*smoothstep(.5,.72,fbm(r*5.+w*2.));
       ${o.glsl || ''}
       float s=max(dot(r,sunD),0.);c+=sunC*(pow(s,900.)*14.+pow(s,90.)*.7+pow(s,9.)*.14);gl_FragColor=vec4(max(c,0.),1.);}`,
   });

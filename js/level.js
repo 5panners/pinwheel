@@ -27,7 +27,8 @@ export const Motion = {
 
 export class Level {
   constructor(def, game) {
-    this.def = def; this.game = game; this.group = new THREE.Group(); this.world = new CollisionWorld(); this.grav = new GravityWorld(); this.ents = []; this.waits = []; this.ways = []; this.anims = []; this.rnd = rng(def.seed || 7); this.places = []; this.R = this.rnd; this.shardsNeeded = {}; this.checkpoints = [];
+    this.def = def; this.d = 1 + ((def.tier || 1) - 1) * 5 / 7; this.game = game; // d: difficulty, 1 (first world) to 6 (last)
+    this.group = new THREE.Group(); this.world = new CollisionWorld(); this.grav = new GravityWorld(); this.ents = []; this.waits = []; this.ways = []; this.anims = []; this.rnd = rng(def.seed || 7); this.places = []; this.R = this.rnd; this.shardsNeeded = {}; this.checkpoints = [];
   }
   solid(shape, dims, o = {}) {
     const c = new Collider(shape, dims, o.pos || V(), quat(o.rot || o.quat), o.surf); if (o.motion) c.motion = o.motion;

@@ -10,6 +10,7 @@ import { Motes, Bolt } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { WORLDS } from './worlds/index.js';
+import { GATES, isOpen } from './worlds/hub.js';
 
 const DT = 1 / 120, V = () => new THREE.Vector3(), a = V(), b = V(), c = V();
 const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -95,8 +96,11 @@ class Game {
   gotPetal(p, e) { this.save.petals[e.id] = 1; store.set('pinwheel-save', this.save); this.sfx('wake'); this.fx.burst(e.pos, 50, '#b9c8ff', 8, 0.4, 1, e.up); const n = Object.keys(this.save.petals).filter(k => k.startsWith(this.level.def.id)).length; this.ui.banner('Moon Petal', `${n} of 3 in this world`, 1800); }
   onWake() { this.shardState = null; this.ui.banner('A pinflower woke up', 'Find it and spin to launch', 2200); }
   onGate() { this.shardState = null; this.ui.banner('The star is free', 'Go and get it!', 2200); }
-  onBoss(b) { this.boss = b; this.ui.banner('King Grumble', 'Dodge the shockwaves. Strike while it sways.', 3000); }
-  gotStar(p, e) { const id = this.level.def.id; this.save.stars[id] = 1; store.set('pinwheel-save', this.save); this.sfx('star'); this.fx.burst(e.pos, 140, '#ffd76a', 13, 0.55, 1.6, e.up); for (const q of this.players) { q.cheer = true; q.invT = 99; } this.cheerT = 4.6; this.ui.banner('Star rescued!', `${Object.keys(this.save.stars).length} of 6 are home`, 4200); this.players.forEach((q, i) => { this.cams[i].cheer = true; }); }
+  onBoss(b) { this.boss = b; this.ui.banner(b.name, b.tip, 3200); const m = this.level.def.music; if (!this.shot) this.audio.music({ ...m, bpm: m.bpm + 22, root: m.root - 3, perc: 1.3, lead: 'square' }); }
+  onBossHit(b) { if (b.hp > 0) this.sfx('wake'); }
+  onBossDead(b) { this.boss = null; if (!this.shot) this.audio.music(this.level.def.music); this.ui.banner(`${b.name} is beaten!`, 'Grab the star', 2600); }
+  onFlip() { this.ui.banner('Gravity is about to flip', '', 1100); }
+  gotStar(p, e) { const id = this.level.def.id, i = GATES.findIndex(g => g[0] === id), nx = GATES[i + 1]; this.opened = nx && !isOpen(nx[0], this.save.stars) ? nx[1] : null; this.save.stars[id] = 1; store.set('pinwheel-save', this.save); this.sfx('star'); this.fx.burst(e.pos, 140, '#ffd76a', 13, 0.55, 1.6, e.up); for (const q of this.players) { q.cheer = true; q.invT = 99; } this.cheerT = 4.6; this.ui.banner('Star rescued!', this.opened ? `${this.opened} is now open` : Object.keys(this.save.stars).length >= GATES.length ? 'All eight stars are home. You did it!' : `${Object.keys(this.save.stars).length} of ${GATES.length} are home`, 4200); this.players.forEach((q, i) => { this.cams[i].cheer = true; }); }
 
   // ------------------------------------------------------------ frame
   frame(now, force) {

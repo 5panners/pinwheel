@@ -1,0 +1,4 @@
+// Fixed views of the newer places. V=egypt|rome|hub
+import { view } from './s3.mjs';
+const S = { egypt: [[[62, 24, 4], [44, 11, 30]], [[-66, 46, 92], [-40, 28, 52]], [[16, 16, 22], [0, 3, 4]]], rome: [[[62, 22, 10], [44, 9, 34]], [[44, 62, 104], [16, 48, 78]], [[-10, 44, 84], [-34, 29, 44]], [[-60, 92, -12], [-92, 71, -40]], [[12, 16, -20], [4, 4, -6]]], hub: [[[0, 27, -20], [0, 11, 0]], [[20, 14, 20], [0, 9, 0]]] };
+export default async ({ page, open, shot, sim }) => { const w = process.env.V; await open(w); await page.evaluate(() => { __game.begin(1); document.getElementById('banner').style.display = 'none'; }); await sim(1); let i = 0; for (const [p, l] of S[w]) { await view(page, p, l); await shot(`v_${w}${i++}`); } if (w !== 'hub') { await page.evaluate(() => { __game.freecam = null; const g = __game, k = g.level.checkpoints[1].place, p = g.players[0]; p.spawn(k.pos, k.up, k.fwd); g.cams[0].snap(p); }); await sim(.6, { my: 1 }); await shot(`v_${w}p`); } };

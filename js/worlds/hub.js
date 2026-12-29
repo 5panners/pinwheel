@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { V, E, range, arc, ringOf, crates, backdrop, ringMat } from './common.js';
-import { K, vec, T, sph, cyl, lathe, merge } from '../kit.js'; import { mat, glow, halo } from '../render.js'; import { Motion } from '../level.js'; import { pinwheel } from '../character.js';
-export const GATES = [['nature', 'Mossback Meadow', '#6fbf4a', '#c9ee6a'], ['mech', 'Cogwork Foundry', '#c07a3e', '#ffd08a'], ['ice', 'Glimmerfrost', '#8fdcff', '#ffffff'], ['candy', 'Sugarloaf Fair', '#ff8fc4', '#fff0c8'], ['scifi', 'Neon Relay', '#26407f', '#36f0ff'], ['space', 'Starfall Belt', '#6b57a8', '#ff9af0']];
+import { K, vec, T, sph, cyl, lathe, merge } from '../kit.js'; import { mat, glow, halo, roundedBox } from '../render.js'; import { Motion } from '../level.js'; import { pinwheel } from '../character.js';
+export const GATES = [['nature', 'Mossback Meadow', '#6fbf4a', '#c9ee6a'], ['candy', 'Sugarloaf Fair', '#ff8fc4', '#fff0c8'], ['egypt', 'Amberdune', '#e8a84a', '#ffe6a0'], ['ice', 'Glimmerfrost', '#8fdcff', '#ffffff'], ['rome', 'Laurel Heights', '#d8503a', '#fff0d0'], ['mech', 'Cogwork Foundry', '#c07a3e', '#ffd08a'], ['scifi', 'Neon Relay', '#26407f', '#36f0ff'], ['space', 'Starfall Belt', '#6b57a8', '#ff9af0']];
+// A world opens when the star before it is home.
+export const isOpen = (id, stars = {}) => { const i = GATES.findIndex(g => g[0] === id); return i <= 0 || !!stars[id] || !!stars[GATES[i - 1][0]]; };
 const LAWN = mat({ color: '#3f8f8a', roughness: .85, glsl: `float n=fbm(vP*.6),m=noise(vP*4.);float la=asin(clamp(normalize(vP).y,-1.,1.));float path=smoothstep(.035,.02,abs(la-.66))+smoothstep(.035,.02,abs(la));vec3 g=mix(${vec('#1f6f74')},${vec('#5fc98f')},n*.8+m*.25);vec2 u=vec2(atan(vP.x,vP.z)*18.,la*22.);vec2 f=abs(fract(u+vec2(step(.5,fract(u.y*.5))*.5,0.))-.5);float gap=smoothstep(.44,.49,max(f.x,f.y));vec3 st=mix(${vec('#f0dcae')},${vec('#c9a77c')},noise(vP*3.))*(1.-gap*.45);path=clamp(path,0.,1.);col=mix(g,st,path);bump=mix(m*.07,-gap*.05,path);rough=mix(.9,.6,path);float s=step(.93,noise(vP*9.))*(1.-path);emis=vec3(1.,.8,.35)*s*1.2;` });
 export default {
   id: 'hub', name: 'The Observatory', sub: 'Walk into a gate and spin to visit a world', seed: 5,
@@ -12,8 +14,8 @@ export default {
     const P = L.planet(12, { mat: LAWN, air: '#8a9cff', airK: .7, range: 60 }), on = (a, b, h, y) => L.on(P, a, b, h, y), done = L.game.save?.stars || {};
     L.keep(L.start(on(72, 0, .2, 180)), 3);
     GATES.forEach(([id, name, c, c2], i) => {
-      const p = L.keep(on(38, i * 60, 0, 0), 3); const f = L.add(new E.Flower(p, { hint: `Spin to visit ${name}`, colors: [c, c2, c, c2, c], action: () => { if (f.used) return; f.used = true; L.game.sfx?.('launch'); L.game.go?.(id); } }));
-      const g = new THREE.Group(); g.position.copy(p.pos).addScaledVector(p.up, 5); g.quaternion.copy(p.quat); L.group.add(g); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 12), GLOBES[id]()); g.add(m); const h = new THREE.Mesh(sph(1.25, 32), halo(c2, .7, 2.2, true)); g.add(h); const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, .035, 8, 60), glow(c2, 1.6)); g.add(r); if (done[id]) { const s = new THREE.Mesh(E.starGeo(.42, .3), mat({ color: '#ffcf3a', emissive: '#ff9d1a', emissiveIntensity: .8, roughness: .2 })); s.position.y = 1.75; g.add(s); L.anim(t => { s.rotation.y = t * 2; }); }
+      const p = L.keep(on(38, i * 45, 0, 0), 3); const open = isOpen(id, done), f = L.add(new E.Flower(p, { hint: `Spin to visit ${name}`, locked: open ? null : `${name} is locked. First bring home the star from ${GATES[i - 1][1]}.`, colors: open ? [c, c2, c, c2, c] : ['#6a6680', '#8a86a0', '#6a6680', '#8a86a0', '#6a6680'], action: () => { if (f.used) return; f.used = true; L.game.sfx?.('launch'); L.game.go?.(id); } }));
+      const g = new THREE.Group(); g.position.copy(p.pos).addScaledVector(p.up, 5); g.quaternion.copy(p.quat); L.group.add(g); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 12), open ? GLOBES[id]() : mat({ color: '#4a4668', roughness: .8, glsl: 'col*=.6+fbm(vP*2.)*.7;' })); if (!open) { const lk = new THREE.Group(); lk.add(new THREE.Mesh(roundedBox(.42, .34, .16, .08), mat({ color: '#ffcf3a', metalness: .8, roughness: .25 })), new THREE.Mesh(new THREE.TorusGeometry(.26, .075, 10, 24, 3.1416).translate(0, .32, 0), mat({ color: '#d8dcec', metalness: .9, roughness: .25 })), new THREE.Mesh(cyl(.08, .08, .36, 12).translate(0, -.18, 0).rotateX(1.5708), mat({ color: '#2a2238' }))); lk.scale.setScalar(1.7); g.add(lk); m.scale.setScalar(.7); L.anim(t => { lk.rotation.y = t * .9; }); } g.add(m); const h = new THREE.Mesh(sph(1.25, 32), halo(open ? c2 : '#8a86a0', open ? .7 : .3, 2.2, true)); g.add(h); const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, .035, 8, 60), glow(open ? c2 : '#6a6680', open ? 1.6 : .7)); g.add(r); if (done[id]) { const s = new THREE.Mesh(E.starGeo(.42, .3), mat({ color: '#ffcf3a', emissive: '#ff9d1a', emissiveIntensity: .8, roughness: .2 })); s.position.y = 1.75; g.add(s); L.anim(t => { s.rotation.y = t * 2; }); }
       L.anim(t => { m.rotation.y = t * .4 + i; r.rotation.set(1.3 + Math.sin(t * .6 + i) * .3, t * .5, 0); g.position.copy(p.pos).addScaledVector(p.up, 4.7 + Math.sin(t * 1.2 + i) * .18); });
     });
     // practice yard: every move has a use here
@@ -28,6 +30,8 @@ export default {
   },
 };
 const GLOBES = {
+  egypt: () => mat({ color: '#e8b45c', roughness: .8, glsl: 'float w=sin(vP.y*16.+fbm(vP*3.)*7.);col=mix(vec3(.8,.42,.14),vec3(1.,.82,.45),.5+w*.3);' }),
+  rome: () => mat({ color: '#f4ead8', roughness: .3, clearcoat: .6, glsl: 'float n=fbm(vP*2.+fbm(vP*2.)*2.);col*=.8+n*.3;col=mix(col,vec3(.75,.12,.1),smoothstep(.13,.11,abs(vP.y)));' }),
   nature: () => mat({ color: '#6fbf4a', roughness: .8, glsl: `float n=fbm(vP*2.4);col=mix(${vec('#2f8ad0')},mix(${vec('#3f9a3c')},${vec('#c9ee6a')},n),smoothstep(.42,.5,n));` }),
   mech: () => mat({ color: '#c07a3e', metalness: .9, roughness: .3, glsl: 'vec2 u=triUV(vP,nl)*4.;vec2 g=abs(fract(u)-.5);float e=smoothstep(.42,.47,max(g.x,g.y));col*=1.-.7*e;emis=vec3(1.,.4,.1)*e*step(.6,noise(floor(vP*4.)*3.))*2.;' }),
   ice: () => mat({ color: '#bfeaff', roughness: .12, clearcoat: 1, glsl: `float n=fbm(vP*3.);col=mix(${vec('#4fb0e8')},vec3(1.),smoothstep(.35,.62,n));` }),

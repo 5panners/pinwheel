@@ -128,7 +128,7 @@ export class Player {
       if (oldUp.distanceToSquared(this.up) > 1e-14) { q.setFromUnitVectors(oldUp, this.up); this.vel.applyQuaternion(q); this.facing.applyQuaternion(q); }
     } else {
       // New field: keep world velocity (real momentum), pivot about the body's centre.
-      if (this.field && !this.grounded) {
+      if (this.field && (!this.grounded || oldUp.dot(this.up) < 0)) {
         const h = T.height / 2; this.pos.addScaledVector(oldUp, h).addScaledVector(this.up, -h);
         this.glideLeft = T.glideTime; this.airSpin = true; this.popped = false;
         if (oldUp.dot(this.up) < 0.7) this.emit('flip');
