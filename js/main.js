@@ -13,6 +13,7 @@ import { WORLDS } from './worlds/index.js';
 import { GATES, isOpen } from './worlds/hub.js';
 
 const DT = 1 / 120, V = () => new THREE.Vector3(), a = V(), b = V(), c = V();
+const SAVE_V = 2; // raise this to start everyone from a fresh save
 const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
 
 class Game {
@@ -20,7 +21,7 @@ class Game {
     const qs = new URLSearchParams(location.search); this.shot = qs.has('shot');
     this.canvas = document.getElementById('c'); this.input = new Input(this.canvas); this.audio = new Audio(); this.ui = new UI(this);
     const coarse = matchMedia('(pointer:coarse)').matches;
-    this.opts = store.get('pinwheel-opts', { sens: 1, invertY: false, follow: 1, rumble: true, split: 'v', quality: coarse ? 0 : 1, music: 0.6, sfx: 0.8 }); this.save = store.get('pinwheel-save', { stars: {}, petals: {}, motes: 0 });
+    this.opts = store.get('pinwheel-opts', { sens: 1, invertY: false, follow: 1, rumble: true, split: 'v', quality: coarse ? 0 : 1, music: 0.6, sfx: 0.8 }); this.save = store.get('pinwheel-save', {}); if (this.save.v !== SAVE_V) this.wipe();
     this.R = new Renderer(this.canvas, { keep: this.shot, dpr: +qs.get('dpr') || 1.5, quality: this.opts.quality }); this.players = []; this.chars = []; this.cams = []; this.motes = 0; this.acc = 0; this.time = 0; this.state = 'title'; this.stop = 0; this.ft = 16;
     this.input.onlost = i => { if (this.state === 'play') { this.pause(); this.ui.banner('Controller lost', 'Press a button to reconnect', 2500); } };
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play' && !this.shot) this.pause(); });
@@ -92,6 +93,8 @@ class Game {
   // ------------------------------------------------------------ progress
   gotMote(p) { this.motes++; this.save.motes++; this.sfx('mote'); a.copy(p.pos).addScaledVector(p.up, 0.8); this.fx.burst(a, 3, '#ffe28a', 3, 0.18, 0.35); p.fed = (p.fed || 0) + 1; if (p.fed >= 20) { p.fed = 0; if (p.hp < p.maxHp) p.hp++; } }
   gotShard(p, e, s) { this.shardState = s; this.sfx('shard', s.got); this.fx.burst(e.pos, 36, '#8ff4ff', 8, 0.35, 0.9, e.up); this.fx.ring(e.pos, e.up, '#8ff4ff', 3, 0.5); this.bang(p.id, 0.06); }
+  wipe() { this.save = { v: SAVE_V, stars: {}, petals: {}, motes: 0 }; this.motes = 0; store.set('pinwheel-save', this.save); }
+  async reset() { if (this.busy) return; this.busy = true; this.ui.fade(true); await new Promise(r => setTimeout(r, 380)); this.wipe(); this.state = 'title'; this.load('hub'); this.ui.title(); this.ui.fade(false); this.busy = false; } // settings are kept
   hasPetal(id) { return !!this.save.petals[id]; }
   gotPetal(p, e) { this.save.petals[e.id] = 1; store.set('pinwheel-save', this.save); this.sfx('wake'); this.fx.burst(e.pos, 50, '#b9c8ff', 8, 0.4, 1, e.up); const n = Object.keys(this.save.petals).filter(k => k.startsWith(this.level.def.id)).length; this.ui.banner('Moon Petal', `${n} of 3 in this world`, 1800); }
   onWake() { this.shardState = null; this.ui.banner('A pinflower woke up', 'Find it and spin to launch', 2200); }
